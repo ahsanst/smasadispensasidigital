@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Dispen | SMA Negeri 1 Magetan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #1a365d;
+            --secondary: #2563eb;
+        }
+
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: #f8fafc;
+            color: #1e293b;
+        }
+
+        .page-transition {
+            animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .card-shadow {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+        }
+
+        .nav-link.active {
+            color: var(--secondary);
+            font-weight: 700;
+            position: relative;
+        }
+
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 4px;
+            background: var(--secondary);
+            border-radius: 10px;
+        }
+
+        .bg-mesh {
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(225,39%,30%,1) 0, transparent 55%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,20%,1) 0, transparent 55%), 
+                radial-gradient(at 100% 0%, hsla(225,39%,30%,1) 0, transparent 55%);
+        }
+
+        .overlay-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .checkmark-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-shake {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="overlay-screen">
+        <div class="loader mb-4"></div>
+        <p class="text-white font-bold">Mengirim Data ke Spreadsheet...</p>
+    </div>
+
+    <!-- Success Animation Overlay -->
+    <div id="successOverlay" class="overlay-screen">
+        <div class="checkmark-circle">
+            <i class="fas fa-check text-white text-5xl"></i>
+        </div>
+        <h2 class="text-white text-3xl font-black mt-8">Berhasil Dikirim!</h2>
+        <p class="text-slate-400 mt-2 text-center px-6">Data telah tersimpan di database Spreadsheet sekolah.</p>
+    </div>
+
+    <!-- Navbar -->
+    <nav id="mainNav" class="fixed top-0 w-full z-50 glass-nav border-b border-slate-200 hidden">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center gap-4 cursor-pointer" onclick="navigateTo('landing')">
+                    <img src="https://smasa-magetan.sch.id/wp-content/uploads/2023/06/LOGO-SMA-NEGERI-1-MAGETAN-258x300.png" alt="Logo SMAN 1 Magetan" class="h-12 w-auto object-contain" onerror="this.src='https://via.placeholder.com/40?text=SMAN1'">
+                    <div class="leading-tight">
+                        <span class="block font-extrabold text-blue-900 tracking-tight text-xl">E-DISPEN</span>
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">SMAN 1 Magetan</span>
+                    </div>
+                </div>
+                <div class="flex space-x-8 items-center">
+                    <button onclick="navigateTo('home')" id="nav-home" class="nav-link text-slate-600 hover:text-blue-600 text-sm font-semibold transition-all">Beranda</button>
+                    <button onclick="navigateTo('profile')" id="nav-profile" class="nav-link text-slate-600 hover:text-blue-600 text-sm font-semibold transition-all">Profil</button>
+                    <button onclick="navigateTo('apply')" id="nav-apply" class="nav-link text-slate-600 hover:text-blue-600 text-sm font-semibold transition-all">Ajukan Izin</button>
+                    <button onclick="navigateTo('landing')" class="bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-600 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-2">
+                        <i class="fas fa-sign-out-alt"></i> Keluar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div id="appContent">
+        <!-- Content injected by JS -->
+    </div>
+
+    <script>
+        // PENTING: Masukkan URL Web App Google Apps Script Anda di sini
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxcH7JhADZmSY15rXYDRQG9XYxknH-DGFU6HP7eA5-jI3b_G0180yWm0PcAWPXRd9f0rA/exec"; 
+
+        let pageHistory = [];
+
+        function navigateTo(page, addToHistory = true) {
+            const content = document.getElementById('appContent');
+            const nav = document.getElementById('mainNav');
+            
+            if (addToHistory) pageHistory.push(page);
+
+            if (page === 'landing') {
+                nav.classList.add('hidden');
+            } else {
+                nav.classList.remove('hidden');
+                nav.classList.add('flex');
+            }
+
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            const activeLink = document.getElementById(`nav-${page}`);
+            if (activeLink) activeLink.classList.add('active');
+
+            switch(page) {
+                case 'landing': content.innerHTML = renderLanding(); break;
+                case 'home': content.innerHTML = renderHome(); break;
+                case 'profile': content.innerHTML = renderProfile(); break;
+                case 'apply': content.innerHTML = renderApply(); break;
+                default: content.innerHTML = renderLanding();
+            }
+            window.scrollTo(0,0);
+        }
+
+        function goBack() {
+            if (pageHistory.length > 1) {
+                pageHistory.pop();
+                const prevPage = pageHistory.pop();
+                navigateTo(prevPage);
+            } else {
+                navigateTo('landing');
+            }
+        }
+
+        function renderLanding() {
+            return `
+                <div class="page-transition">
+                    <section class="min-h-screen bg-mesh px-6 flex items-center justify-center overflow-hidden">
+                        <div class="max-w-5xl mx-auto text-center relative z-10">
+                            <div class="inline-block p-6 rounded-[3rem] bg-white/5 border border-white/10 mb-10 backdrop-blur-md shadow-2xl">
+                                <img src="https://smasa-magetan.sch.id/wp-content/uploads/2023/06/LOGO-SMA-NEGERI-1-MAGETAN-258x300.png" alt="Logo" class="h-32 md:h-40 mx-auto drop-shadow-lg">
+                            </div>
+                            <h1 class="text-6xl md:text-8xl font-black text-white mb-8 tracking-tighter leading-none">
+                                SMASA <br>
+                                <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">E-Dispensasi</span>
+                            </h1>
+                            <p class="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed font-light font-medium">
+                                Sistem Informasi Dispensasi Siswa SMA Negeri 1 Magetan.
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-6 justify-center items-center">
+                                <button onclick="navigateTo('home')" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white px-14 py-6 rounded-[2rem] font-bold text-xl shadow-[0_20px_50px_rgba(37,99,235,0.3)] transition-all transform hover:-translate-y-2">
+                                    Masuk Dashboard
+                                </button>
+                                <button onclick="navigateTo('profile')" class="w-full sm:w-auto px-12 py-6 rounded-[2rem] font-bold text-white border border-white/20 hover:bg-white/10 transition-all text-lg">
+                                    Profil Sekolah
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+
+        function renderProfile() {
+            return `
+                <div class="pt-40 pb-24 px-6 max-w-6xl mx-auto page-transition">
+                    <button onclick="goBack()" class="mb-8 flex items-center gap-2 text-slate-500 hover:text-blue-600 font-bold transition-all">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </button>
+                    
+                    <div class="bg-white rounded-[3.5rem] card-shadow border border-slate-100 overflow-hidden mb-12">
+                        <div class="bg-slate-900 p-12 text-white relative">
+                            <div class="absolute top-0 right-0 p-12 opacity-10"><i class="fas fa-university text-9xl"></i></div>
+                            <h2 class="text-4xl font-black mb-2 tracking-tight">SMA Negeri 1 Magetan</h2>
+                            <p class="text-blue-400 text-xl font-bold">"Sekolah Menengah Atas Negeri Pertama di Magetan"</p>
+                        </div>
+                        
+                        <div class="p-8 md:p-12 space-y-12">
+                            <div class="grid md:grid-cols-3 gap-12">
+                                <div class="md:col-span-2 space-y-6">
+                                    <h3 class="text-2xl font-black text-slate-900 flex items-center gap-3 border-b-4 border-blue-600 pb-2 w-fit">
+                                        Sejarah
+                                    </h3>
+                                    <p class="text-slate-600 leading-relaxed text-lg text-justify">
+                                        SMA Negeri 1 Magetan adalah Sekolah Menengah Atas tertua di Kabupaten Magetan yang berdiri pada tanggal <strong>1 Agustus 1961</strong>. Sekolah ini dikenal dengan sebutan <strong>SMASA</strong>. Keberadaannya berawal dari kebutuhan masyarakat Magetan akan pendidikan tingkat menengah atas, karena sebelumnya pelajar harus pergi ke Madiun untuk melanjutkan sekolah.
+                                    </p>
+                                    <p class="text-slate-600 leading-relaxed text-lg text-justify">
+                                        Saat ini SMASA telah berkembang menjadi sekolah unggulan yang menyandang status sebagai <strong>Sekolah Penggerak</strong> dan terus mempertahankan tradisi prestasi baik akademik maupun non-akademik di tingkat regional dan nasional.
+                                    </p>
+                                </div>
+                                
+                                <div class="bg-slate-50 p-8 rounded-[2rem] border border-slate-200">
+                                    <h4 class="font-black text-slate-800 mb-6 text-center uppercase tracking-widest text-sm">Informasi Sekolah</h4>
+                                    <div class="space-y-4">
+                                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                                            <span class="text-slate-500 text-sm">Didirikan</span>
+                                            <span class="text-slate-800 font-bold text-sm">1961</span>
+                                        </div>
+                                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                                            <span class="text-slate-500 text-sm">Akreditasi</span>
+                                            <span class="text-slate-800 font-bold text-sm">A</span>
+                                        </div>
+                                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                                            <span class="text-slate-500 text-sm">NPSN</span>
+                                            <span class="text-slate-800 font-bold text-sm">20509424</span>
+                                        </div>
+                                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                                            <span class="text-slate-500 text-sm">Kepala Sekolah</span>
+                                            <span class="text-slate-800 font-bold text-sm text-right">Aris Sudarmono, M.Pd.</span>
+                                        </div>
+                                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                                            <span class="text-slate-500 text-sm">Kurikulum</span>
+                                            <span class="text-slate-800 font-bold text-sm">Merdeka</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-8">
+                                <h3 class="text-2xl font-black text-slate-900 flex items-center gap-3">
+                                    <i class="fas fa-users text-blue-600"></i> Kesiswaan & Ekstrakurikuler
+                                </h3>
+                                <div class="grid md:grid-cols-2 gap-8">
+                                    <div class="space-y-4">
+                                        <h4 class="font-bold text-slate-800 text-lg">Organisasi Siswa</h4>
+                                        <ul class="space-y-2">
+                                            <li class="flex items-center gap-3 text-slate-600"><i class="fas fa-circle text-[6px] text-blue-500"></i> OSIS (Organisasi Siswa Intra Sekolah)</li>
+                                            <li class="flex items-center gap-3 text-slate-600"><i class="fas fa-circle text-[6px] text-blue-500"></i> MPK (Majelis Perwakilan Kelas)</li>
+                                        </ul>
+                                    </div>
+                                    <div class="space-y-4">
+                                        <h4 class="font-bold text-slate-800 text-lg">Ekstrakurikuler</h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">Pramuka</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">Paskibra</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">PMR</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">KIR</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">Teater</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">Basket</span>
+                                            <span class="px-4 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-full border border-blue-100">Futsal</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHome() {
+            return `
+                <div class="pt-40 pb-24 px-6 max-w-5xl mx-auto page-transition">
+                    <button onclick="goBack()" class="mb-8 flex items-center gap-2 text-slate-500 hover:text-blue-600 font-bold transition-all">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </button>
+                    <div class="text-center mb-16">
+                        <h2 class="text-5xl font-black text-slate-900 mb-4 tracking-tight">Layanan Dispensasi</h2>
+                        <p class="text-slate-500 text-lg font-medium">Portal perizinan elektronik mandiri.</p>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div onclick="navigateTo('apply')" class="group cursor-pointer bg-white p-10 rounded-[3rem] card-shadow border border-slate-100 transition-all hover:bg-blue-600 hover:-translate-y-2">
+                            <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-8 group-hover:bg-white/20">
+                                <i class="fas fa-paper-plane text-2xl text-blue-600 group-hover:text-white"></i>
+                            </div>
+                            <h3 class="text-2xl font-extrabold group-hover:text-white mb-4">Ajukan Izin Baru</h3>
+                            <p class="text-slate-500 group-hover:text-blue-100">Ketik data diri dan alasan izin Anda.</p>
+                        </div>
+                        <div onclick="navigateTo('profile')" class="group cursor-pointer bg-slate-900 p-10 rounded-[3rem] card-shadow flex flex-col justify-center transition-all hover:-translate-y-2">
+                            <h3 class="text-2xl font-extrabold text-white mb-4">Informasi SMASA</h3>
+                            <p class="text-slate-400">Lihat sejarah lengkap dan profil sekolah tertua di Magetan.</p>
+                            <div class="mt-4 text-blue-400 font-bold flex items-center gap-2">Selengkapnya <i class="fas fa-arrow-right"></i></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderApply() {
+            return `
+                <div class="pt-40 pb-24 px-6 max-w-3xl mx-auto page-transition">
+                    <button onclick="goBack()" class="mb-8 flex items-center gap-2 text-slate-500 hover:text-blue-600 font-bold">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </button>
+
+                    <div class="bg-white p-10 md:p-14 rounded-[3.5rem] card-shadow border border-slate-100">
+                        <header class="mb-12 text-center">
+                            <h2 class="text-4xl font-black text-slate-900 mb-2">Formulir Dispen</h2>
+                            <p class="text-slate-500">Lengkapi data untuk verifikasi guru piket.</p>
+                        </header>
+
+                        <form id="dispenForm" onsubmit="event.preventDefault(); handleSubmission();" class="space-y-8">
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-2">Nama Lengkap</label>
+                                    <input type="text" id="studentName" name="studentName" class="w-full px-6 py-4 rounded-2xl bg-slate-50 border-2 border-transparent outline-none transition-all font-bold text-slate-800 focus:bg-white" placeholder="Nama Siswa">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-2">Kelas (Manual)</label>
+                                    <input type="text" id="studentClass" name="studentClass" class="w-full px-6 py-4 rounded-2xl bg-slate-50 border-2 border-transparent outline-none transition-all font-bold text-slate-800 focus:bg-white" placeholder="Contoh: XII MIPA 2">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-6 p-6 bg-blue-50 rounded-3xl border-2 border-blue-100">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-black text-blue-600 uppercase tracking-widest ml-1">Jam Mulai</label>
+                                    <input type="time" id="startTime" name="startTime" class="w-full px-4 py-3 rounded-xl bg-white border-2 border-blue-100 outline-none font-bold text-slate-800 focus:border-blue-500 transition-all">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-black text-blue-600 uppercase tracking-widest ml-1">Jam Kembali</label>
+                                    <input type="time" id="endTime" name="endTime" class="w-full px-4 py-3 rounded-xl bg-white border-2 border-blue-100 outline-none font-bold text-slate-800 focus:border-blue-500 transition-all">
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-2">Alasan Dispensasi</label>
+                                <textarea id="reasonManual" name="reason" rows="4" class="w-full px-6 py-4 rounded-[2rem] bg-slate-50 border-2 border-transparent outline-none transition-all font-bold text-slate-800 focus:bg-white" placeholder="Tulis alasan secara mendalam..."></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full bg-blue-600 text-white font-black py-6 rounded-[2rem] hover:bg-blue-700 shadow-xl transition-all flex items-center justify-center gap-4 text-xl">
+                                Kirim Permohonan <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Logic Integrasi Spreadsheet ---
+
+        async function handleSubmission() {
+            const studentName = document.getElementById('studentName').value;
+            const studentClass = document.getElementById('studentClass').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const reason = document.getElementById('reasonManual').value;
+
+            // Validasi Sederhana
+            if (!studentName || !studentClass || !startTime || !endTime || !reason) {
+                const inputs = ['studentName', 'studentClass', 'startTime', 'endTime', 'reasonManual'];
+                inputs.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el.value.trim()) {
+                        el.classList.add('error-shake');
+                        setTimeout(() => el.classList.remove('error-shake'), 400);
+                    }
+                });
+                return;
+            }
+
+            // Tampilkan Loading
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.style.display = 'flex';
+
+            const formData = {
+                timestamp: new Date().toLocaleString('id-ID'),
+                nama: studentName,
+                kelas: studentClass,
+                jam_mulai: startTime,
+                jam_kembali: endTime,
+                alasan: reason
+            };
+
+            // Jika SCRIPT_URL kosong, kita simulasikan berhasil setelah jeda
+            if (!SCRIPT_URL) {
+                console.warn("SCRIPT_URL belum diatur. Menjalankan simulasi...");
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                showSuccess();
+                return;
+            }
+
+            try {
+                // Gunakan fetch dengan method POST ke Google Apps Script
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Penting untuk Google Apps Script
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                // Karena mode 'no-cors', kita tidak bisa membaca response body secara normal, 
+                // tapi data biasanya tetap masuk ke Spreadsheet jika fetch tidak melempar error.
+                showSuccess();
+
+            } catch (error) {
+                console.error("Gagal mengirim data:", error);
+                loadingOverlay.style.display = 'none';
+                alert("Gagal terhubung ke database Spreadsheet. Periksa koneksi internet atau konfigurasi SCRIPT_URL.");
+            }
+        }
+
+        function showSuccess() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+            const overlay = document.getElementById('successOverlay');
+            overlay.style.display = 'flex';
+
+            setTimeout(() => {
+                overlay.style.opacity = '0';
+                overlay.style.transition = 'opacity 0.5s';
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    overlay.style.opacity = '1';
+                    navigateTo('home');
+                }, 500);
+            }, 3000);
+        }
+
+        window.onload = () => navigateTo('landing');
+    </script>
+</body>
+</html>
